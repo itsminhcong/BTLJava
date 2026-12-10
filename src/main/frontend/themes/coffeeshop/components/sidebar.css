@@ -1,0 +1,53 @@
+
+
+vaadin-app-layout::part(drawer) {
+    background-color: #F8F4EE;
+}
+
+/* Sidebar navigation */
+vaadin-side-nav {
+    padding: 16px 12px;
+    width: 100%;
+}
+
+/* Navigation item */
+vaadin-side-nav-item::part(link) {
+    display: flex;
+    align-items: center;
+    min-height: 46px;
+    padding: 0 14px;
+    margin: 5px 0;
+
+    border-radius: 9px;
+
+    color: #5D4037;
+    font-size: 14px;
+    font-weight: 500;
+
+    transition: all 0.2s ease;
+}
+
+/* Hover */
+vaadin-side-nav-item::part(link):hover {
+    background-color: #EDE3D8;
+    color: #5D4037;
+}
+
+/* Active item */
+vaadin-side-nav-item[current]::part(link) {
+    background-color: #795548;
+    color: #FFFFFF;
+    font-weight: 600;
+}
+
+/* Active hover */
+vaadin-side-nav-item[current]::part(link):hover {
+    background-color: #6D4C41;
+    color: #FFFFFF;
+}
+
+/* Sidebar scrollbar */
+vaadin-side-nav {
+    scrollbar-width: thin;
+    scrollbar-color: #C8B6A6 transparent;
+}

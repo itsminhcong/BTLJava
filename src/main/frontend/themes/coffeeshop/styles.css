@@ -1,0 +1,45 @@
+
+@import url("./components/sidebar.css");
+
+
+:root {
+    --lumo-primary-color: #795548;
+    --lumo-primary-color-50pct: rgba(121, 85, 72, 0.5);
+    --lumo-primary-color-10pct: rgba(121, 85, 72, 0.1);
+    --lumo-primary-text-color: #795548;
+
+    --coffee-primary: #795548;
+    --coffee-dark: #5D4037;
+    --coffee-light: #A1887F;
+    --coffee-background: #F8F4EE;
+    --coffee-white: #FFFFFF;
+    --coffee-border: #E8DED2;
+    --coffee-text: #3E3028;
+}
+
+
+html,
+body {
+    margin: 0;
+    padding: 0;
+    background-color: var(--coffee-background);
+    color: var(--coffee-text);
+    font-family: Arial, sans-serif;
+}
+
+vaadin-app-layout {
+    min-height: 100vh;
+    background-color: var(--coffee-background);
+}
+
+/* Sidebar container */
+vaadin-app-layout::part(drawer) {
+    width: 260px;
+    background-color: var(--coffee-background);
+    border-right: 1px solid var(--coffee-border);
+}
+
+/* Main content */
+vaadin-app-layout::part(content) {
+    background-color: var(--coffee-background);
+}
