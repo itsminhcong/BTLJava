@@ -1,4 +1,4 @@
-﻿package com.coffeeshop.view.statistics;
+package com.coffeeshop.view.statistics;
 
 public class StatisticsView {
 

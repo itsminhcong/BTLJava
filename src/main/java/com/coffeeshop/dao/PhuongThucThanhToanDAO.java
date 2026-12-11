@@ -1,4 +1,4 @@
-﻿package com.coffeeshop.dao;
+package com.coffeeshop.dao;
 
 public class PhuongThucThanhToanDAO {
 

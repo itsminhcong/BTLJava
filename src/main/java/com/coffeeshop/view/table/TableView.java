@@ -1,4 +1,4 @@
-﻿package com.coffeeshop.view.table;
+package com.coffeeshop.view.table;
 
 public class TableView {
 
