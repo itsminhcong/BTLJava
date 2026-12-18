@@ -28,8 +28,8 @@ public class Sidebar extends VerticalLayout {
     private void createLogo() {
         VerticalLayout logo = new VerticalLayout();
 
-        H2 title = new H2("COFFEE SHOP");
-        Span subtitle = new Span("MANAGEMENT SYSTEM");
+        H2 title = new H2("QUÁN CÀ PHÊ");
+        Span subtitle = new Span("HỆ THỐNG QUẢN LÝ");
 
         title.getStyle()
                 .set("color", "#6F4E37")
@@ -80,7 +80,7 @@ public class Sidebar extends VerticalLayout {
         );
 
         sideNav.addItem(
-                new SideNavItem("Đơn hàng", "orders")
+                new SideNavItem("Quản lý đơn hàng", "don-hang")
         );
 
         sideNav.addItem(
@@ -88,7 +88,7 @@ public class Sidebar extends VerticalLayout {
         );
 
         sideNav.addItem(
-                new SideNavItem("Thống kê", "statistics")
+                new SideNavItem("Thống kê doanh thu", "thong-ke")
         );
 
         sideNav.setWidthFull();

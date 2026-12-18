@@ -58,11 +58,17 @@ import 'Frontend/generated/jar-resources/ReactRouterOutletElement.tsx';
 
 const loadOnDemand = (key) => {
   const pending = [];
+  if (key === 'b08a6c519fc60204d64e905ae54dc4db97bfa1b28c8f7a8405903612e16a2930') {
+    pending.push(import('./chunks/chunk-9dfb7f475f10b0378a3a41bebc64ff182cb0122ac9d2243202b4e2fb72b347e5.js'));
+  }
+  if (key === '69a0d830914adc3d66af468eea1f3d0c0e3051e463c9e112f54852951cda76d5') {
+    pending.push(import('./chunks/chunk-dc3bfb1902eb7223519bda70bcffe59295fb1bc638c25fa25158c26a0482be0e.js'));
+  }
   if (key === '1b065c477295a19a59538478096a8f726410ce01b8d61e2079f2ac1a3d6d05f0') {
     pending.push(import('./chunks/chunk-9dfb7f475f10b0378a3a41bebc64ff182cb0122ac9d2243202b4e2fb72b347e5.js'));
   }
-  if (key === 'b08a6c519fc60204d64e905ae54dc4db97bfa1b28c8f7a8405903612e16a2930') {
-    pending.push(import('./chunks/chunk-9dfb7f475f10b0378a3a41bebc64ff182cb0122ac9d2243202b4e2fb72b347e5.js'));
+  if (key === '03692bd05fe2a2dceb5e1be802624f4409dc466d858d29feb810841566ab15b5') {
+    pending.push(import('./chunks/chunk-2fa4a204f15ad50aba361394f465e443f6851d907737dd41559281303068b42f.js'));
   }
   return Promise.all(pending);
 }

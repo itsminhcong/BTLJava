@@ -1,5 +1,257 @@
 package com.coffeeshop.view.order;
 
-public class CreateOrderView {
+import com.coffeeshop.dao.BanDAO;
+import com.coffeeshop.dao.NhanVienDAO;
+import com.coffeeshop.dao.SanPhamDAO;
+import com.coffeeshop.layout.MainLayout;
+import com.coffeeshop.model.Ban;
+import com.coffeeshop.model.ChiTietDonHang;
+import com.coffeeshop.model.DonHang;
+import com.coffeeshop.model.NhanVien;
+import com.coffeeshop.model.SanPham;
+import com.coffeeshop.service.DonHangService;
+import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.combobox.ComboBox;
+import com.vaadin.flow.component.dialog.Dialog;
+import com.vaadin.flow.component.grid.Grid;
+import com.vaadin.flow.component.html.H1;
+import com.vaadin.flow.component.html.H3;
+import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.notification.Notification;
+import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
+import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.orderedlayout.FlexComponent.Alignment;
+import com.vaadin.flow.component.textfield.IntegerField;
+import com.vaadin.flow.component.textfield.TextArea;
+import com.vaadin.flow.component.textfield.TextField;
+import com.vaadin.flow.router.PageTitle;
+import com.vaadin.flow.router.Route;
 
+import java.math.BigDecimal;
+import java.sql.SQLException;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Collectors;
+
+@Route(value = "don-hang", layout = MainLayout.class)
+@PageTitle("Quản lý đơn hàng | Quán cà phê")
+public class CreateOrderView extends VerticalLayout {
+    private final DonHangService dichVuDonHang = new DonHangService();
+    private final Grid<DonHang> grid = new Grid<>(DonHang.class, false);
+    private final TextField search = new TextField();
+    private final ComboBox<String> statusFilter = new ComboBox<>();
+    private List<DonHang> allOrders = new ArrayList<>();
+
+    public CreateOrderView() {
+        setSizeFull();
+        setPadding(true);
+
+        H1 title = new H1("Quản lý đơn hàng");
+        Button create = new Button("Tạo đơn hàng", event -> moHopThoaiTaoDon());
+
+        search.setPlaceholder("Tìm theo mã đơn hoặc bàn");
+        search.setClearButtonVisible(true);
+        search.addValueChangeListener(event -> apDungBoLoc());
+
+        statusFilter.setItems("Tất cả", "Chờ thanh toán", "Đang xử lý", "Đã thanh toán");
+        statusFilter.setValue("Tất cả");
+        statusFilter.addValueChangeListener(event -> apDungBoLoc());
+
+        HorizontalLayout toolbar = new HorizontalLayout(search, statusFilter, create);
+        toolbar.setWidthFull();
+        toolbar.setAlignItems(Alignment.END);
+
+        grid.addColumn(DonHang::getMaDonHang).setHeader("Mã").setAutoWidth(true).setSortable(true);
+        grid.addColumn(DonHang::getTenBan).setHeader("Bàn").setAutoWidth(true);
+        grid.addColumn(DonHang::getTenNhanVien).setHeader("Nhân viên").setAutoWidth(true);
+        grid.addColumn(order -> order.getNgayTao() == null ? "" :
+                order.getNgayTao().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")))
+                .setHeader("Ngày tạo").setAutoWidth(true);
+        grid.addColumn(DonHang::getTrangThai).setHeader("Trạng thái").setAutoWidth(true);
+        grid.addColumn(order -> formatMoney(order.getTongTien()))
+                .setHeader("Tổng tiền").setAutoWidth(true);
+        grid.addComponentColumn(order -> {
+            HorizontalLayout actions = new HorizontalLayout();
+            Button detail = new Button("Xem chi tiết", event -> moChiTietDon(order));
+            Button pay = new Button("Thanh toán", event -> moHopThoaiThanhToan(order));
+            pay.setEnabled(!"Đã thanh toán".equals(order.getTrangThai()));
+            Button delete = new Button("Xóa", event -> xoaDonHang(order));
+            actions.add(detail, pay, delete);
+            return actions;
+        }).setHeader("Thao tác").setAutoWidth(true);
+        grid.setSizeFull();
+
+        add(title, toolbar, grid);
+        lamMoiDanhSach();
+    }
+
+    private void lamMoiDanhSach() {
+        try {
+            allOrders = dichVuDonHang.findAll();
+            apDungBoLoc();
+        } catch (SQLException exception) {
+            Notification.show("Không thể tải đơn hàng: " + exception.getMessage(),
+                    4000, Notification.Position.BOTTOM_END);
+        }
+    }
+
+    private void apDungBoLoc() {
+        String keyword = search.getValue().trim().toLower();
+        String status = statusFilter.getValue();
+        List<DonHang> filtered = allOrders.stream().filter(order ->
+                (status == null || "Tất cả".equals(status)
+                        || status.equals(order.getTrangThai()))
+                        && (keyword.isEmpty()
+                        || String.valueOf(order.getMaDonHang()).contains(keyword)
+                        || (order.getTenBan() != null
+                        && order.getTenBan().toLowerCase().contains(keyword))))
+                .collect(Collectors.toList());
+        grid.setItems(filtered);
+    }
+
+    private void moHopThoaiTaoDon() {
+        Dialog dialog = new Dialog();
+        dialog.setHeaderTitle("Tạo đơn hàng");
+        dialog.setWidth("760px");
+
+        ComboBox<NhanVien> employees = new ComboBox<>("Nhân viên");
+        employees.setWidthFull();
+        ComboBox<Ban> tables = new ComboBox<>("Bàn");
+        tables.setWidthFull();
+        ComboBox<SanPham> products = new ComboBox<>("Sản phẩm");
+        products.setWidthFull();
+        IntegerField quantity = new IntegerField("Số lượng");
+        quantity.setMin(1);
+        quantity.setValue(1);
+
+        TextArea note = new TextArea("Ghi chú");
+        note.setWidthFull();
+        List<ChiTietDonHang> details = new ArrayList<>();
+        Grid<ChiTietDonHang> detailGrid = new Grid<>(ChiTietDonHang.class, false);
+        detailGrid.addColumn(ChiTietDonHang::getTenSanPham).setHeader("Sản phẩm");
+        detailGrid.addColumn(ChiTietDonHang::getSoLuong).setHeader("SL");
+        detailGrid.addColumn(detail -> formatMoney(detail.getThanhTien())).setHeader("Thành tiền");
+        detailGrid.setAllRowsVisible(true);
+
+        try {
+            List<NhanVien> employeeItems = new NhanVienDAO().findActive();
+            employees.setItems(employeeItems);
+            tables.setItems(new BanDAO().findAll());
+            products.setItems(new SanPhamDAO().findAvailable());
+            if (!employeeItems.isEmpty()) {
+                employees.setValue(employeeItems.get(0));
+            }
+        } catch (SQLException exception) {
+            Notification.show("Không tải được dữ liệu: " + exception.getMessage());
+        }
+
+        Button addProduct = new Button("Thêm", event -> {
+            SanPham product = products.getValue();
+            if (product == null || quantity.getValue() == null || quantity.getValue() < 1) {
+                Notification.show("Chọn sản phẩm và số lượng hợp lệ.");
+                return;
+            }
+            ChiTietDonHang detail = new ChiTietDonHang();
+            detail.setMaSanPham(product.getMaSanPham());
+            detail.setTenSanPham(product.getTenSanPham());
+            detail.setSoLuong(quantity.getValue());
+            detail.setDonGia(product.getDonGia());
+            detail.setThanhTien(product.getDonGia().multiply(
+                    BigDecimal.valueOf(quantity.getValue())));
+            details.add(detail);
+            detailGrid.setItems(new ArrayList<>(details));
+        });
+
+        HorizontalLayout productRow = new HorizontalLayout(products, quantity, addProduct);
+        productRow.setAlignItems(Alignment.END);
+        productRow.setWidthFull();
+
+        Button save = new Button("Tạo đơn", event -> {
+            if (employees.getValue() == null || tables.getValue() == null || details.isEmpty()) {
+                Notification.show("Chọn nhân viên, bàn và ít nhất một sản phẩm.");
+                return;
+            }
+            try {
+                dichVuDonHang.create(employees.getValue().getMaNhanVien(),
+                        tables.getValue().getMaBan(), note.getValue(), details);
+                dialog.close();
+                lamMoiDanhSach();
+                Notification.show("Tạo đơn hàng thành công.");
+            } catch (SQLException exception) {
+                Notification.show("Không thể tạo đơn: " + exception.getMessage());
+            }
+        });
+        Button cancel = new Button("Hủy", event -> dialog.close());
+
+        VerticalLayout content = new VerticalLayout(
+                new HorizontalLayout(employees, tables), productRow, detailGrid, note);
+        content.setPadding(false);
+        dialog.add(content);
+        dialog.getFooter().add(cancel, save);
+        dialog.open();
+    }
+
+    private void moChiTietDon(DonHang order) {
+        Dialog dialog = new Dialog();
+        dialog.setHeaderTitle("Chi tiết đơn hàng #" + order.getMaDonHang());
+        dialog.setWidth("650px");
+        Grid<ChiTietDonHang> grid = new Grid<>(ChiTietDonHang.class, false);
+        grid.addColumn(ChiTietDonHang::getTenSanPham).setHeader("Sản phẩm").setAutoWidth(true);
+        grid.addColumn(ChiTietDonHang::getSoLuong).setHeader("Số lượng").setAutoWidth(true);
+        grid.addColumn(detail -> formatMoney(detail.getDonGia())).setHeader("Đơn giá");
+        grid.addColumn(detail -> formatMoney(detail.getThanhTien())).setHeader("Thành tiền");
+        try {
+            grid.setItems(dichVuDonHang.findDetails(order.getMaDonHang()));
+        } catch (SQLException exception) {
+            Notification.show("Không tải được chi tiết: " + exception.getMessage());
+        }
+        dialog.add(new H3("Tổng tiền: " + formatMoney(order.getTongTien())),
+                new Span("Bàn: " + order.getTenBan()), grid);
+        dialog.getFooter().add(new Button("Đóng", event -> dialog.close()));
+        dialog.open();
+    }
+
+    private void moHopThoaiThanhToan(DonHang order) {
+        Dialog dialog = new Dialog();
+        dialog.setHeaderTitle("Thanh toán đơn #" + order.getMaDonHang());
+        ComboBox<String> method = new ComboBox<>("Phương thức");
+        method.setItems("PT01", "PT02");
+        method.setItemLabelGenerator(id -> "PT01".equals(id) ? "Tiền mặt" : "Chuyển khoản");
+        method.setValue("PT01");
+        Button confirm = new Button("Xác nhận thanh toán", event -> {
+            try {
+                dichVuDonHang.payOrder(order.getMaDonHang(), method.getValue());
+                dialog.close();
+                lamMoiDanhSach();
+                Notification.show("Thanh toán thành công.");
+            } catch (SQLException exception) {
+                Notification.show("Thanh toán thất bại: " + exception.getMessage());
+            }
+        });
+        dialog.add(new Span("Số tiền: " + formatMoney(order.getTongTien())),
+                method);
+        dialog.getFooter().add(new Button("Hủy", event -> dialog.close()), confirm);
+        dialog.open();
+    }
+
+    private void xoaDonHang(DonHang order) {
+        Dialog dialog = new Dialog("Xóa đơn hàng #" + order.getMaDonHang() + "?");
+        Button confirm = new Button("Xóa", event -> {
+            try {
+                dichVuDonHang.delete(order.getMaDonHang());
+                dialog.close();
+                lamMoiDanhSach();
+            } catch (SQLException exception) {
+                Notification.show("Không thể xóa: " + exception.getMessage());
+            }
+        });
+        dialog.getFooter().add(new Button("Hủy", event -> dialog.close()), confirm);
+        dialog.open();
+    }
+
+    private String formatMoney(BigDecimal amount) {
+        if (amount == null) return "0 đ";
+        return String.format("%,.0f đ", amount);
+    }
 }
