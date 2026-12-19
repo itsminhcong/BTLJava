@@ -5,7 +5,7 @@
 
 | File | Việc |
 |---|---|
-| `view/auth/LoginView.java` | **Thay thế** file cũ. Giao diện đăng nhập (giữ nguyên bố cục như thiết kế) |
+| `view/auth/LoginView.java` | Giao diện đăng nhập |
 | `service/TaiKhoanService.java` | Nghiệp vụ đăng nhập (bước 6–8 của use case) |
 | `dao/TaiKhoanDAO.java`, `dao/VaiTroDAO.java` | Truy vấn TAIKHOAN / VAITRO bằng PreparedStatement |
 | `model/TaiKhoan.java`, `model/VaiTro.java` | Entity |
