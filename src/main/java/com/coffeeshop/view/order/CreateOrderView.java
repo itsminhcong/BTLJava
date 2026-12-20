@@ -1,15 +1,15 @@
 package com.coffeeshop.view.order;
 
-import com.coffeeshop.dao.BanDAO;
 import com.coffeeshop.dao.NhanVienDAO;
-import com.coffeeshop.dao.SanPhamDAO;
 import com.coffeeshop.layout.MainLayout;
 import com.coffeeshop.model.Ban;
 import com.coffeeshop.model.ChiTietDonHang;
 import com.coffeeshop.model.DonHang;
 import com.coffeeshop.model.NhanVien;
 import com.coffeeshop.model.SanPham;
+import com.coffeeshop.service.BanService;
 import com.coffeeshop.service.DonHangService;
+import com.coffeeshop.service.SanPhamService;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.dialog.Dialog;
@@ -32,12 +32,15 @@ import java.sql.SQLException;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.Collectors;
 
 @Route(value = "don-hang", layout = MainLayout.class)
 @PageTitle("Quản lý đơn hàng | Quán cà phê")
 public class CreateOrderView extends VerticalLayout {
     private final DonHangService dichVuDonHang = new DonHangService();
+    private final BanService dichVuBan = new BanService();
+    private final SanPhamService dichVuSanPham = new SanPhamService();
     private final Grid<DonHang> grid = new Grid<>(DonHang.class, false);
     private final TextField search = new TextField();
     private final ComboBox<String> statusFilter = new ComboBox<>();
@@ -97,7 +100,7 @@ public class CreateOrderView extends VerticalLayout {
     }
 
     private void apDungBoLoc() {
-        String keyword = search.getValue().trim().toLower();
+        String keyword = search.getValue().trim().toLowerCase(Locale.ROOT);
         String status = statusFilter.getValue();
         List<DonHang> filtered = allOrders.stream().filter(order ->
                 (status == null || "Tất cả".equals(status)
@@ -126,19 +129,20 @@ public class CreateOrderView extends VerticalLayout {
         quantity.setValue(1);
 
         TextArea note = new TextArea("Ghi chú");
+        note.setMaxLength(500);
         note.setWidthFull();
         List<ChiTietDonHang> details = new ArrayList<>();
         Grid<ChiTietDonHang> detailGrid = new Grid<>(ChiTietDonHang.class, false);
         detailGrid.addColumn(ChiTietDonHang::getTenSanPham).setHeader("Sản phẩm");
         detailGrid.addColumn(ChiTietDonHang::getSoLuong).setHeader("SL");
         detailGrid.addColumn(detail -> formatMoney(detail.getThanhTien())).setHeader("Thành tiền");
-        detailGrid.setAllRowsVisible(true);
+        Span total = new Span("Tổng cộng: 0 đ");
 
         try {
             List<NhanVien> employeeItems = new NhanVienDAO().findActive();
             employees.setItems(employeeItems);
-            tables.setItems(new BanDAO().findAll());
-            products.setItems(new SanPhamDAO().findAvailable());
+            tables.setItems(dichVuBan.findAvailable());
+            products.setItems(dichVuSanPham.findAvailable());
             if (!employeeItems.isEmpty()) {
                 employees.setValue(employeeItems.get(0));
             }
@@ -159,9 +163,30 @@ public class CreateOrderView extends VerticalLayout {
             detail.setDonGia(product.getDonGia());
             detail.setThanhTien(product.getDonGia().multiply(
                     BigDecimal.valueOf(quantity.getValue())));
-            details.add(detail);
+            ChiTietDonHang existing = details.stream()
+                    .filter(item -> item.getMaSanPham() == product.getMaSanPham())
+                    .findFirst().orElse(null);
+            if (existing == null) {
+                details.add(detail);
+            } else {
+                existing.setSoLuong(existing.getSoLuong() + quantity.getValue());
+                existing.setThanhTien(existing.getDonGia().multiply(
+                        BigDecimal.valueOf(existing.getSoLuong())));
+            }
             detailGrid.setItems(new ArrayList<>(details));
+            total.setText("Tổng cộng: " + formatMoney(details.stream()
+                    .map(ChiTietDonHang::getThanhTien)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add)));
         });
+
+        detailGrid.addComponentColumn(detail -> new Button("Xóa", event -> {
+            details.remove(detail);
+            detailGrid.setItems(new ArrayList<>(details));
+            total.setText("Tổng cộng: " + formatMoney(details.stream()
+                    .map(ChiTietDonHang::getThanhTien)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add)));
+        })).setHeader("Thao tác");
+        detailGrid.setHeight("220px");
 
         HorizontalLayout productRow = new HorizontalLayout(products, quantity, addProduct);
         productRow.setAlignItems(Alignment.END);
@@ -178,14 +203,18 @@ public class CreateOrderView extends VerticalLayout {
                 dialog.close();
                 lamMoiDanhSach();
                 Notification.show("Tạo đơn hàng thành công.");
-            } catch (SQLException exception) {
+            } catch (SQLException | IllegalArgumentException exception) {
                 Notification.show("Không thể tạo đơn: " + exception.getMessage());
             }
         });
         Button cancel = new Button("Hủy", event -> dialog.close());
 
+        HorizontalLayout orderInfo = new HorizontalLayout(employees, tables);
+        orderInfo.setWidthFull();
+        employees.setWidthFull();
+        tables.setWidthFull();
         VerticalLayout content = new VerticalLayout(
-                new HorizontalLayout(employees, tables), productRow, detailGrid, note);
+                orderInfo, productRow, detailGrid, total, note);
         content.setPadding(false);
         dialog.add(content);
         dialog.getFooter().add(cancel, save);

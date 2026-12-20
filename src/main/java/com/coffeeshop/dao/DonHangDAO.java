@@ -45,25 +45,68 @@ public class DonHangDAO {
                 + "VALUES (?, ?, NOW(), 'Chờ thanh toán', ?)";
         try (Connection connection = DatabaseConfig.getConnection()) {
             connection.setAutoCommit(false);
-            try (PreparedStatement orderStatement = connection.prepareStatement(
-                    insertOrder, Statement.RETURN_GENERATED_KEYS)) {
-                orderStatement.setString(1, employeeId);
-                orderStatement.setString(2, tableId);
-                orderStatement.setString(3, note);
-                orderStatement.executeUpdate();
-                try (ResultSet keys = orderStatement.getGeneratedKeys()) {
-                    if (!keys.next()) throw new SQLException("Không tạo được mã đơn hàng");
-                    int orderId = keys.getInt(1);
-                    insertDetails(connection, orderId, details);
-                    updateTableStatus(connection, tableId, "Đang sử dụng");
-                    connection.commit();
-                    return orderId;
+            try {
+                lockAvailableTable(connection, tableId);
+                setCurrentProductPrices(connection, details);
+                try (PreparedStatement orderStatement = connection.prepareStatement(
+                        insertOrder, Statement.RETURN_GENERATED_KEYS)) {
+                    orderStatement.setString(1, employeeId);
+                    orderStatement.setString(2, tableId);
+                    orderStatement.setString(3, note);
+                    orderStatement.executeUpdate();
+                    try (ResultSet keys = orderStatement.getGeneratedKeys()) {
+                        if (!keys.next()) {
+                            throw new SQLException("Không tạo được mã đơn hàng");
+                        }
+                        int orderId = keys.getInt(1);
+                        insertDetails(connection, orderId, details);
+                        updateTableStatus(connection, tableId, "Đang sử dụng");
+                        connection.commit();
+                        return orderId;
+                    }
                 }
             } catch (SQLException exception) {
                 connection.rollback();
                 throw exception;
             } finally {
                 connection.setAutoCommit(true);
+            }
+        }
+    }
+
+    private void lockAvailableTable(Connection connection, String tableId) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(
+                "SELECT TrangThai FROM ban WHERE MaBan = ? FOR UPDATE")) {
+            statement.setString(1, tableId);
+            try (ResultSet rs = statement.executeQuery()) {
+                if (!rs.next()) {
+                    throw new SQLException("Không tìm thấy bàn đã chọn.");
+                }
+                if (!"Trống".equals(rs.getString("TrangThai"))) {
+                    throw new SQLException("Bàn đã được sử dụng. Vui lòng chọn bàn khác.");
+                }
+            }
+        }
+    }
+
+    private void setCurrentProductPrices(Connection connection, List<ChiTietDonHang> details)
+            throws SQLException {
+        String sql = "SELECT DonGia, TrangThai FROM sanpham WHERE MaSanPham = ? FOR UPDATE";
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            for (ChiTietDonHang detail : details) {
+                if (detail == null || detail.getSoLuong() < 1) {
+                    throw new SQLException("Sản phẩm hoặc số lượng trong đơn không hợp lệ.");
+                }
+                statement.setInt(1, detail.getMaSanPham());
+                try (ResultSet rs = statement.executeQuery()) {
+                    if (!rs.next()) {
+                        throw new SQLException("Không tìm thấy sản phẩm trong đơn hàng.");
+                    }
+                    if (!"Đang bán".equals(rs.getString("TrangThai"))) {
+                        throw new SQLException("Sản phẩm đã ngừng kinh doanh.");
+                    }
+                    detail.setDonGia(rs.getBigDecimal("DonGia"));
+                }
             }
         }
     }

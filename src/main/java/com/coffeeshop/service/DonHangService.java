@@ -20,6 +20,23 @@ public class DonHangService {
     }
     public int create(String employeeId, String tableId, String note,
                       List<ChiTietDonHang> details) throws SQLException {
+        if (employeeId == null || employeeId.isBlank()) {
+            throw new IllegalArgumentException("Vui lòng chọn nhân viên.");
+        }
+        if (tableId == null || tableId.isBlank()) {
+            throw new IllegalArgumentException("Vui lòng chọn bàn.");
+        }
+        if (note != null && note.length() > 500) {
+            throw new IllegalArgumentException("Ghi chú không được vượt quá 500 ký tự.");
+        }
+        if (details == null || details.isEmpty()) {
+            throw new IllegalArgumentException("Đơn hàng phải có ít nhất một sản phẩm.");
+        }
+        for (ChiTietDonHang detail : details) {
+            if (detail == null || detail.getMaSanPham() < 1 || detail.getSoLuong() < 1) {
+                throw new IllegalArgumentException("Sản phẩm và số lượng trong đơn không hợp lệ.");
+            }
+        }
         return orderDao.create(employeeId, tableId, note, details);
     }
     public void updateStatus(int orderId, String status) throws SQLException {
