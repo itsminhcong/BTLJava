@@ -1,12 +1,15 @@
 package com.coffeeshop.model;
 
 public class TaiKhoan {
+    public static final int TRANG_THAI_HOAT_DONG = 1;
+
     private String maTaiKhoan;
     private String maVaiTro;
     private String tenVaiTro;
     private String tenTaiKhoan;
     private String matKhau;
     private int trangThai;
+    private String hoTen;
 
     public TaiKhoan() {
     }
@@ -67,12 +70,21 @@ public class TaiKhoan {
         this.trangThai = trangThai;
     }
 
-    public boolean isHoatDong() {
-        return trangThai == 1;
+    public String getHoTen() {
+        return hoTen;
     }
 
+    public void setHoTen(String hoTen) {
+        this.hoTen = hoTen;
+    }
+
+    public boolean isHoatDong() {
+        return trangThai == TRANG_THAI_HOAT_DONG;
+    }
+
+    /** Không để lộ hash qua log. */
     @Override
     public String toString() {
-        return tenTaiKhoan != null ? tenTaiKhoan : maTaiKhoan;
+        return "TaiKhoan{" + maTaiKhoan + ", " + tenTaiKhoan + ", " + maVaiTro + "}";
     }
 }

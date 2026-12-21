@@ -1,6 +1,9 @@
 
 package com.coffeeshop.layout;
 
+import com.coffeeshop.security.AccessPolicy;
+import com.coffeeshop.security.AuthService;
+import com.coffeeshop.security.SessionUser;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
@@ -62,34 +65,47 @@ public class Sidebar extends VerticalLayout {
 
     private void createMenu() {
         SideNav sideNav = new SideNav();
+        SessionUser user = AuthService.currentUser();
 
         sideNav.addItem(
                 new SideNavItem("Trang chủ", "dashboard")
         );
 
-        sideNav.addItem(
-                new SideNavItem("Nhân viên", "employees")
-        );
+        if (AccessPolicy.canAccess(user, "employees")) {
+            sideNav.addItem(
+                    new SideNavItem("Nhân viên", "employees")
+            );
+        }
 
-        sideNav.addItem(
-                new SideNavItem("Thực đơn", "menu")
-        );
+        if (AccessPolicy.canAccess(user, "menu")) {
+            sideNav.addItem(
+                    new SideNavItem("Thực đơn", "menu")
+            );
+        }
 
-        sideNav.addItem(
-                new SideNavItem("Bàn", "tables")
-        );
+        if (AccessPolicy.canAccess(user, "tables")) {
+            sideNav.addItem(
+                    new SideNavItem("Bàn", "tables")
+            );
+        }
 
-        sideNav.addItem(
-                new SideNavItem("Quản lý đơn hàng", "don-hang")
-        );
+        if (AccessPolicy.canAccess(user, "don-hang")) {
+            sideNav.addItem(
+                    new SideNavItem("Quản lý đơn hàng", "don-hang")
+            );
+        }
 
-        sideNav.addItem(
-                new SideNavItem("Nguyên liệu", "ingredients")
-        );
+        if (AccessPolicy.canAccess(user, "ingredients")) {
+            sideNav.addItem(
+                    new SideNavItem("Nguyên liệu", "ingredients")
+            );
+        }
 
-        sideNav.addItem(
-                new SideNavItem("Thống kê doanh thu", "thong-ke")
-        );
+        if (AccessPolicy.canAccess(user, "thong-ke")) {
+            sideNav.addItem(
+                    new SideNavItem("Thống kê doanh thu", "thong-ke")
+            );
+        }
 
         sideNav.setWidthFull();
 

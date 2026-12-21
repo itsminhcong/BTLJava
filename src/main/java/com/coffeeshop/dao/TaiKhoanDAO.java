@@ -9,15 +9,19 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 public class TaiKhoanDAO {
 
+    private static final String SELECT_JOINED =
+            "SELECT tk.MaTaiKhoan, tk.MaVaiTro, vt.TenVaiTro, tk.TenTaiKhoan, tk.MatKhau, tk.TrangThai, nv.HoTen "
+                    + "FROM taikhoan tk "
+                    + "LEFT JOIN vaitro vt ON tk.MaVaiTro = vt.MaVaiTro "
+                    + "LEFT JOIN nhanvien nv ON nv.MaTaiKhoan = tk.MaTaiKhoan ";
+
     public List<TaiKhoan> findAll() throws SQLException {
         List<TaiKhoan> result = new ArrayList<>();
-        String sql = "SELECT tk.MaTaiKhoan, tk.MaVaiTro, vt.TenVaiTro, tk.TenTaiKhoan, tk.MatKhau, tk.TrangThai "
-                + "FROM taikhoan tk "
-                + "LEFT JOIN vaitro vt ON tk.MaVaiTro = vt.MaVaiTro "
-                + "ORDER BY tk.MaTaiKhoan";
+        String sql = SELECT_JOINED + "ORDER BY tk.MaTaiKhoan";
         try (Connection connection = DatabaseConfig.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql);
              ResultSet rs = statement.executeQuery()) {
@@ -29,10 +33,7 @@ public class TaiKhoanDAO {
     }
 
     public TaiKhoan findById(String maTaiKhoan) throws SQLException {
-        String sql = "SELECT tk.MaTaiKhoan, tk.MaVaiTro, vt.TenVaiTro, tk.TenTaiKhoan, tk.MatKhau, tk.TrangThai "
-                + "FROM taikhoan tk "
-                + "LEFT JOIN vaitro vt ON tk.MaVaiTro = vt.MaVaiTro "
-                + "WHERE tk.MaTaiKhoan = ?";
+        String sql = SELECT_JOINED + "WHERE tk.MaTaiKhoan = ?";
         try (Connection connection = DatabaseConfig.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, maTaiKhoan);
@@ -46,20 +47,19 @@ public class TaiKhoanDAO {
     }
 
     public TaiKhoan findByUsername(String tenTaiKhoan) throws SQLException {
-        String sql = "SELECT tk.MaTaiKhoan, tk.MaVaiTro, vt.TenVaiTro, tk.TenTaiKhoan, tk.MatKhau, tk.TrangThai "
-                + "FROM taikhoan tk "
-                + "LEFT JOIN vaitro vt ON tk.MaVaiTro = vt.MaVaiTro "
-                + "WHERE tk.TenTaiKhoan = ?";
+        return findByTenTaiKhoan(tenTaiKhoan).orElse(null);
+    }
+
+    /** Tìm tài khoản theo tên đăng nhập. Luôn dùng PreparedStatement (chống SQL Injection). */
+    public Optional<TaiKhoan> findByTenTaiKhoan(String tenTaiKhoan) throws SQLException {
+        String sql = SELECT_JOINED + "WHERE tk.TenTaiKhoan = ?";
         try (Connection connection = DatabaseConfig.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, tenTaiKhoan);
             try (ResultSet rs = statement.executeQuery()) {
-                if (rs.next()) {
-                    return mapRow(rs);
-                }
+                return rs.next() ? Optional.of(mapRow(rs)) : Optional.empty();
             }
         }
-        return null;
     }
 
     public boolean existsByUsername(String tenTaiKhoan) throws SQLException {
@@ -146,12 +146,16 @@ public class TaiKhoanDAO {
     }
 
     public void updatePassword(String maTaiKhoan, String hashedPassword) throws SQLException {
+        updateMatKhau(maTaiKhoan, hashedPassword);
+    }
+
+    public boolean updateMatKhau(String maTaiKhoan, String matKhauDaBam) throws SQLException {
         String sql = "UPDATE taikhoan SET MatKhau = ? WHERE MaTaiKhoan = ?";
         try (Connection connection = DatabaseConfig.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setString(1, hashedPassword);
+            statement.setString(1, matKhauDaBam);
             statement.setString(2, maTaiKhoan);
-            statement.executeUpdate();
+            return statement.executeUpdate() == 1;
         }
     }
 
@@ -163,6 +167,7 @@ public class TaiKhoanDAO {
         taiKhoan.setTenTaiKhoan(rs.getString("TenTaiKhoan"));
         taiKhoan.setMatKhau(rs.getString("MatKhau"));
         taiKhoan.setTrangThai(rs.getInt("TrangThai"));
+        taiKhoan.setHoTen(rs.getString("HoTen"));
         return taiKhoan;
     }
 }

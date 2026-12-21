@@ -1,6 +1,8 @@
 
 package com.coffeeshop.layout;
 
+import com.coffeeshop.security.AuthService;
+import com.coffeeshop.security.SessionUser;
 import com.vaadin.flow.component.applayout.AppLayout;
 import com.vaadin.flow.component.applayout.AppLayout.Section;
 import com.vaadin.flow.component.button.Button;
@@ -27,11 +29,13 @@ public class MainLayout extends AppLayout {
     }
 
     private HorizontalLayout createTopBar() {
-        Span username = new Span("Xin chào!");
+        SessionUser user = AuthService.currentUser();
+        String greeting = (user != null && !user.tenHienThi().isBlank())
+                ? "Xin chào, " + user.tenHienThi() + "!"
+                : "Xin chào!";
+        Span username = new Span(greeting);
 
-        Button logout = new Button("Đăng xuất", event -> {
-            getUI().ifPresent(ui -> ui.navigate(""));
-        });
+        Button logout = new Button("Đăng xuất", event -> AuthService.logout());
 
         HorizontalLayout topBar = new HorizontalLayout(username, logout);
         topBar.setWidthFull();
