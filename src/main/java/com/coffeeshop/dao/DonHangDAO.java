@@ -59,18 +59,11 @@ public class DonHangDAO {
             connection.setAutoCommit(false);
 
             try {
-                // 1. Khóa bàn để tránh tạo đơn đồng thời trên cùng bàn.
-                try (PreparedStatement statement = connection.prepareStatement(
-                        "SELECT MaBan FROM ban WHERE MaBan = ? FOR UPDATE")) {
+                // 1. Khóa bàn để tránh tạo đơn đồng thời; bàn phải đang "Trống".
+                lockAvailableTable(connection, tableId.trim());
 
-                    statement.setString(1, tableId.trim());
-
-                    try (ResultSet rs = statement.executeQuery()) {
-                        if (!rs.next()) {
-                            throw new SQLException("Bàn không tồn tại");
-                        }
-                    }
-                }
+                // 1b. Lấy đơn giá hiện tại từ DB và chỉ cho phép món đang bán.
+                setCurrentProductPrices(connection, details);
 
                 // 2. Kiểm tra bàn có đơn chưa thanh toán hay không.
                 try (PreparedStatement statement = connection.prepareStatement(
@@ -130,6 +123,43 @@ public class DonHangDAO {
 
             } finally {
                 connection.setAutoCommit(true);
+            }
+        }
+    }
+
+    private void lockAvailableTable(Connection connection, String tableId) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(
+                "SELECT TrangThai FROM ban WHERE MaBan = ? FOR UPDATE")) {
+            statement.setString(1, tableId);
+            try (ResultSet rs = statement.executeQuery()) {
+                if (!rs.next()) {
+                    throw new SQLException("Không tìm thấy bàn đã chọn.");
+                }
+                if (!"Trống".equals(rs.getString("TrangThai"))) {
+                    throw new SQLException("Bàn đã được sử dụng. Vui lòng chọn bàn khác.");
+                }
+            }
+        }
+    }
+
+    private void setCurrentProductPrices(Connection connection, List<ChiTietDonHang> details)
+            throws SQLException {
+        String sql = "SELECT DonGia, TrangThai FROM sanpham WHERE MaSanPham = ? FOR UPDATE";
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            for (ChiTietDonHang detail : details) {
+                if (detail == null || detail.getSoLuong() < 1) {
+                    throw new SQLException("Sản phẩm hoặc số lượng trong đơn không hợp lệ.");
+                }
+                statement.setInt(1, detail.getMaSanPham());
+                try (ResultSet rs = statement.executeQuery()) {
+                    if (!rs.next()) {
+                        throw new SQLException("Không tìm thấy sản phẩm trong đơn hàng.");
+                    }
+                    if (!"Đang bán".equals(rs.getString("TrangThai"))) {
+                        throw new SQLException("Sản phẩm đã ngừng kinh doanh.");
+                    }
+                    detail.setDonGia(rs.getBigDecimal("DonGia"));
+                }
             }
         }
     }

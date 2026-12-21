@@ -335,7 +335,7 @@ public class MenuView extends VerticalLayout {
         statusFilter.setItems(
                 "Tất cả trạng thái",
                 "Đang bán",
-                "Ngừng bán"
+                "Ngừng kinh doanh"
         );
         statusFilter.setValue("Tất cả trạng thái");
         statusFilter.setWidth("200px");
@@ -416,7 +416,7 @@ public class MenuView extends VerticalLayout {
 
             String nextStatus =
                     "Đang bán".equals(product.getTrangThai())
-                            ? "Ngừng bán"
+                            ? "Ngừng kinh doanh"
                             : "Đang bán";
 
             Button statusButton = new Button(
@@ -531,7 +531,7 @@ public class MenuView extends VerticalLayout {
 
         Select<String> statusField = new Select<>();
         statusField.setLabel("Trạng thái");
-        statusField.setItems("Đang bán", "Ngừng bán");
+        statusField.setItems("Đang bán", "Ngừng kinh doanh");
         statusField.setValue("Đang bán");
         statusField.setWidthFull();
 
