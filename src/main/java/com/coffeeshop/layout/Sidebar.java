@@ -80,7 +80,7 @@ public class Sidebar extends VerticalLayout {
         );
 
         sideNav.addItem(
-                new SideNavItem("Quản lý đơn hàng", "don-hang")
+                new SideNavItem("Đơn hàng", "don-hang")
         );
 
         sideNav.addItem(

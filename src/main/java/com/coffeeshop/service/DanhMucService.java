@@ -13,6 +13,13 @@ public class DanhMucService {
         return danhMucDAO.findAll();
     }
 
+    public DanhMuc findById(String maDanhMuc) throws SQLException {
+        if (maDanhMuc == null || maDanhMuc.trim().isEmpty()) {
+            throw new IllegalArgumentException("Mã danh mục không hợp lệ.");
+        }
+        return danhMucDAO.findById(maDanhMuc.trim());
+    }
+
     public String generateNextId() throws SQLException {
         return danhMucDAO.generateNextId();
     }
@@ -22,15 +29,40 @@ public class DanhMucService {
         if (danhMucDAO.existsById(danhMuc.getMaDanhMuc())) {
             throw new IllegalArgumentException("Mã danh mục '" + danhMuc.getMaDanhMuc() + "' đã tồn tại.");
         }
+        checkDuplicateName(danhMuc);
         danhMucDAO.insert(danhMuc);
     }
 
-    public void update(DanhMuc danhMuc) throws SQLException {
+    public boolean update(DanhMuc danhMuc) throws SQLException {
         validate(danhMuc);
         if (!danhMucDAO.existsById(danhMuc.getMaDanhMuc())) {
             throw new IllegalArgumentException("Không tìm thấy danh mục cần cập nhật.");
         }
-        danhMucDAO.update(danhMuc);
+        checkDuplicateName(danhMuc);
+        return danhMucDAO.update(danhMuc);
+    }
+
+    public boolean delete(String maDanhMuc) throws SQLException {
+        if (maDanhMuc == null || maDanhMuc.trim().isEmpty()) {
+            throw new IllegalArgumentException("Mã danh mục không hợp lệ.");
+        }
+        String ma = maDanhMuc.trim();
+        if (danhMucDAO.findById(ma) == null) {
+            throw new IllegalArgumentException("Danh mục không tồn tại.");
+        }
+        int soSanPham = danhMucDAO.countProducts(ma);
+        if (soSanPham > 0) {
+            throw new IllegalArgumentException("Danh mục đang có " + soSanPham
+                    + " sản phẩm. Hãy chuyển hoặc ngừng kinh doanh các sản phẩm đó trước.");
+        }
+        return danhMucDAO.delete(ma);
+    }
+
+    private void checkDuplicateName(DanhMuc danhMuc) throws SQLException {
+        if (danhMucDAO.existsByName(danhMuc.getTenDanhMuc(), danhMuc.getMaDanhMuc())) {
+            throw new IllegalArgumentException(
+                    "Danh mục \"" + danhMuc.getTenDanhMuc() + "\" đã tồn tại.");
+        }
     }
 
     private void validate(DanhMuc danhMuc) {
@@ -50,6 +82,13 @@ public class DanhMucService {
         if (ten.isEmpty()) {
             throw new IllegalArgumentException("Vui lòng nhập tên danh mục.");
         }
+        if (ten.length() > 100) {
+            throw new IllegalArgumentException("Tên danh mục không được vượt quá 100 ký tự.");
+        }
         danhMuc.setTenDanhMuc(ten);
+
+        if (danhMuc.getMoTa() != null && danhMuc.getMoTa().length() > 255) {
+            throw new IllegalArgumentException("Mô tả không được vượt quá 255 ký tự.");
+        }
     }
 }

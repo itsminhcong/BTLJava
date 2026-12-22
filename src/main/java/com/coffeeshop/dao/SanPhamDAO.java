@@ -66,7 +66,8 @@ public class SanPhamDAO {
         throw new SQLException("Không lấy được mã sản phẩm mới sau khi thêm.");
     }
 
-    public void update(SanPham sanPham) throws SQLException {
+    /** Cập nhật thông tin cơ bản, KHÔNG ghi cột HinhAnh (module Kho/Nguyên liệu dùng). */
+    public void updateInfo(SanPham sanPham) throws SQLException {
         String sql = "UPDATE sanpham "
                 + "SET MaDanhMuc = ?, TenSanPham = ?, DonGia = ?, TrangThai = ?, MoTa = ? "
                 + "WHERE MaSanPham = ?";
@@ -82,13 +83,13 @@ public class SanPhamDAO {
         }
     }
 
-    public void updateStatus(int maSanPham, String trangThai) throws SQLException {
+    public boolean updateStatus(int maSanPham, String trangThai) throws SQLException {
         String sql = "UPDATE sanpham SET TrangThai = ? WHERE MaSanPham = ?";
         try (Connection connection = DatabaseConfig.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, trangThai);
             statement.setInt(2, maSanPham);
-            statement.executeUpdate();
+            return statement.executeUpdate() > 0;
         }
     }
 
@@ -97,6 +98,85 @@ public class SanPhamDAO {
         try (Connection connection = DatabaseConfig.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setInt(1, maSanPham);
+            try (ResultSet rs = statement.executeQuery()) {
+                return rs.next();
+            }
+        }
+    }
+
+    public SanPham findById(int maSanPham) throws SQLException {
+        String sql = "SELECT sp.MaSanPham, sp.MaDanhMuc, dm.TenDanhMuc, sp.TenSanPham, "
+                + "sp.DonGia, sp.TrangThai, sp.MoTa, sp.HinhAnh "
+                + "FROM sanpham sp "
+                + "LEFT JOIN danhmuc dm ON sp.MaDanhMuc = dm.MaDanhMuc "
+                + "WHERE sp.MaSanPham = ?";
+        try (Connection connection = DatabaseConfig.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setInt(1, maSanPham);
+            try (ResultSet rs = statement.executeQuery()) {
+                return rs.next() ? mapRow(rs) : null;
+            }
+        }
+    }
+
+    /** Thêm sản phẩm kèm hình ảnh (màn hình Thực đơn dùng). */
+    public int insert(SanPham sanPham) throws SQLException {
+        String sql = "INSERT INTO sanpham (MaDanhMuc, TenSanPham, DonGia, TrangThai, MoTa, HinhAnh) "
+                + "VALUES (?, ?, ?, ?, ?, ?)";
+        try (Connection connection = DatabaseConfig.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            statement.setString(1, sanPham.getMaDanhMuc());
+            statement.setString(2, sanPham.getTenSanPham());
+            statement.setBigDecimal(3, sanPham.getDonGia());
+            statement.setString(4, sanPham.getTrangThai());
+            statement.setString(5, emptyToNull(sanPham.getMoTa()));
+            statement.setString(6, emptyToNull(sanPham.getHinhAnh()));
+            statement.executeUpdate();
+            try (ResultSet keys = statement.getGeneratedKeys()) {
+                if (keys.next()) {
+                    return keys.getInt(1);
+                }
+            }
+        }
+        throw new SQLException("Không thể lấy mã sản phẩm vừa tạo.");
+    }
+
+    /** Cập nhật sản phẩm kèm hình ảnh (màn hình Thực đơn dùng). */
+    public boolean update(SanPham sanPham) throws SQLException {
+        String sql = "UPDATE sanpham SET MaDanhMuc = ?, TenSanPham = ?, DonGia = ?, "
+                + "TrangThai = ?, MoTa = ?, HinhAnh = ? WHERE MaSanPham = ?";
+        try (Connection connection = DatabaseConfig.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, sanPham.getMaDanhMuc());
+            statement.setString(2, sanPham.getTenSanPham());
+            statement.setBigDecimal(3, sanPham.getDonGia());
+            statement.setString(4, sanPham.getTrangThai());
+            statement.setString(5, emptyToNull(sanPham.getMoTa()));
+            statement.setString(6, emptyToNull(sanPham.getHinhAnh()));
+            statement.setInt(7, sanPham.getMaSanPham());
+            return statement.executeUpdate() > 0;
+        }
+    }
+
+    public boolean delete(int maSanPham) throws SQLException {
+        String sql = "DELETE FROM sanpham WHERE MaSanPham = ?";
+        try (Connection connection = DatabaseConfig.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setInt(1, maSanPham);
+            return statement.executeUpdate() > 0;
+        }
+    }
+
+    /** Trùng tên trong cùng danh mục, bỏ qua sản phẩm đang sửa. */
+    public boolean existsByName(String tenSanPham, String maDanhMuc, int excludeMaSanPham)
+            throws SQLException {
+        String sql = "SELECT 1 FROM sanpham WHERE LOWER(TenSanPham) = LOWER(?) "
+                + "AND MaDanhMuc = ? AND MaSanPham <> ? LIMIT 1";
+        try (Connection connection = DatabaseConfig.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, tenSanPham);
+            statement.setString(2, maDanhMuc);
+            statement.setInt(3, excludeMaSanPham);
             try (ResultSet rs = statement.executeQuery()) {
                 return rs.next();
             }

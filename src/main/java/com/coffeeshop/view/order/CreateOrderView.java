@@ -1,5 +1,7 @@
 package com.coffeeshop.view.order;
 
+import com.coffeeshop.model.PhuongThucThanhToan;
+import com.coffeeshop.service.PhuongThucThanhToanService;
 import com.coffeeshop.dao.NhanVienDAO;
 import com.coffeeshop.layout.MainLayout;
 import com.coffeeshop.model.Ban;
@@ -10,12 +12,14 @@ import com.coffeeshop.model.SanPham;
 import com.coffeeshop.service.BanService;
 import com.coffeeshop.service.DonHangService;
 import com.coffeeshop.service.SanPhamService;
+import com.coffeeshop.view.payment.PaymentView;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.component.html.H3;
+import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
@@ -24,6 +28,8 @@ import com.vaadin.flow.component.orderedlayout.FlexComponent.Alignment;
 import com.vaadin.flow.component.textfield.IntegerField;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
+import com.vaadin.flow.component.tabs.Tab;
+import com.vaadin.flow.component.tabs.Tabs;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 
@@ -39,6 +45,8 @@ import java.util.stream.Collectors;
 @PageTitle("Quản lý đơn hàng | Quán cà phê")
 public class CreateOrderView extends VerticalLayout {
     private final DonHangService dichVuDonHang = new DonHangService();
+    private final PhuongThucThanhToanService dichVuPhuongThuc =
+        new PhuongThucThanhToanService();
     private final BanService dichVuBan = new BanService();
     private final SanPhamService dichVuSanPham = new SanPhamService();
     private final Grid<DonHang> grid = new Grid<>(DonHang.class, false);
@@ -80,12 +88,38 @@ public class CreateOrderView extends VerticalLayout {
             Button pay = new Button("Thanh toán", event -> moHopThoaiThanhToan(order));
             pay.setEnabled(!"Đã thanh toán".equals(order.getTrangThai()));
             Button delete = new Button("Xóa", event -> xoaDonHang(order));
+            delete.setEnabled(!"Đã thanh toán".equals(order.getTrangThai()));
             actions.add(detail, pay, delete);
             return actions;
         }).setHeader("Thao tác").setAutoWidth(true);
         grid.setSizeFull();
 
-        add(title, toolbar, grid);
+        VerticalLayout orderContent = new VerticalLayout(title, toolbar, grid);
+        orderContent.setSizeFull();
+        orderContent.setPadding(false);
+        orderContent.setSpacing(true);
+
+        PaymentView paymentContent = new PaymentView();
+        paymentContent.setSizeFull();
+
+        Tab orderTab = new Tab("Quản lý đơn hàng");
+        Tab invoiceTab = new Tab("Quản lý hóa đơn");
+        Tabs tabs = new Tabs(orderTab, invoiceTab);
+        tabs.setWidthFull();
+
+        Div tabContent = new Div(orderContent, paymentContent);
+        tabContent.setSizeFull();
+
+        paymentContent.setVisible(false);
+
+        tabs.addSelectedChangeListener(event -> {
+            boolean showOrders = event.getSelectedTab() == orderTab;
+            orderContent.setVisible(showOrders);
+            paymentContent.setVisible(!showOrders);
+        });
+
+        add(tabs, tabContent);
+        expand(tabContent);
         lamMoiDanhSach();
     }
 
@@ -242,27 +276,70 @@ public class CreateOrderView extends VerticalLayout {
     }
 
     private void moHopThoaiThanhToan(DonHang order) {
-        Dialog dialog = new Dialog();
-        dialog.setHeaderTitle("Thanh toán đơn #" + order.getMaDonHang());
-        ComboBox<String> method = new ComboBox<>("Phương thức");
-        method.setItems("PT01", "PT02");
-        method.setItemLabelGenerator(id -> "PT01".equals(id) ? "Tiền mặt" : "Chuyển khoản");
-        method.setValue("PT01");
-        Button confirm = new Button("Xác nhận thanh toán", event -> {
-            try {
-                dichVuDonHang.payOrder(order.getMaDonHang(), method.getValue());
-                dialog.close();
-                lamMoiDanhSach();
-                Notification.show("Thanh toán thành công.");
-            } catch (SQLException exception) {
-                Notification.show("Thanh toán thất bại: " + exception.getMessage());
-            }
-        });
-        dialog.add(new Span("Số tiền: " + formatMoney(order.getTongTien())),
-                method);
-        dialog.getFooter().add(new Button("Hủy", event -> dialog.close()), confirm);
-        dialog.open();
+    Dialog dialog = new Dialog();
+    dialog.setHeaderTitle("Thanh toán đơn #" + order.getMaDonHang());
+
+    ComboBox<PhuongThucThanhToan> method =
+            new ComboBox<>("Phương thức thanh toán");
+
+    method.setItemLabelGenerator(PhuongThucThanhToan::getTenPhuongThuc);
+    method.setWidthFull();
+
+    // Lấy danh sách phương thức thanh toán từ MySQL
+    try {
+        List<PhuongThucThanhToan> methods = dichVuPhuongThuc.findAll();
+
+        method.setItems(methods);
+
+        if (!methods.isEmpty()) {
+            method.setValue(methods.get(0));
+        } else {
+            Notification.show("Chưa có phương thức thanh toán nào.");
+            return;
+        }
+
+    } catch (SQLException exception) {
+        Notification.show("Không tải được phương thức thanh toán: "
+                + exception.getMessage());
+        return;
     }
+
+    Button confirm = new Button("Xác nhận thanh toán", event -> {
+        PhuongThucThanhToan selectedMethod = method.getValue();
+
+        if (selectedMethod == null) {
+            Notification.show("Vui lòng chọn phương thức thanh toán.");
+            return;
+        }
+
+        try {
+            dichVuDonHang.payOrder(
+                    order.getMaDonHang(),
+                    selectedMethod.getMaPhuongThuc()
+            );
+
+            dialog.close();
+            lamMoiDanhSach();
+            Notification.show("Thanh toán thành công.");
+
+        } catch (SQLException exception) {
+            Notification.show("Thanh toán thất bại: "
+                    + exception.getMessage());
+        }
+    });
+
+    dialog.add(
+            new Span("Số tiền: " + formatMoney(order.getTongTien())),
+            method
+    );
+
+    dialog.getFooter().add(
+            new Button("Hủy", event -> dialog.close()),
+            confirm
+    );
+
+    dialog.open();
+}
 
     private void xoaDonHang(DonHang order) {
         Dialog dialog = new Dialog("Xóa đơn hàng #" + order.getMaDonHang() + "?");
