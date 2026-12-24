@@ -91,7 +91,7 @@ public class Sidebar extends VerticalLayout {
 
         if (AccessPolicy.canAccess(user, "don-hang")) {
             sideNav.addItem(
-                    new SideNavItem("Quản lý đơn hàng", "don-hang")
+                    new SideNavItem("Đơn hàng", "don-hang")
             );
         }
 

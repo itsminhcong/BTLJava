@@ -69,14 +69,59 @@ public class DanhMucDAO {
         }
     }
 
-    public void update(DanhMuc danhMuc) throws SQLException {
+    public boolean update(DanhMuc danhMuc) throws SQLException {
         String sql = "UPDATE danhmuc SET TenDanhMuc = ?, MoTa = ? WHERE MaDanhMuc = ?";
         try (Connection connection = DatabaseConfig.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, danhMuc.getTenDanhMuc());
             statement.setString(2, emptyToNull(danhMuc.getMoTa()));
             statement.setString(3, danhMuc.getMaDanhMuc());
-            statement.executeUpdate();
+            return statement.executeUpdate() > 0;
+        }
+    }
+
+    public DanhMuc findById(String maDanhMuc) throws SQLException {
+        String sql = "SELECT MaDanhMuc, TenDanhMuc, MoTa FROM danhmuc WHERE MaDanhMuc = ?";
+        try (Connection connection = DatabaseConfig.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, maDanhMuc);
+            try (ResultSet rs = statement.executeQuery()) {
+                return rs.next() ? mapRow(rs) : null;
+            }
+        }
+    }
+
+    public boolean delete(String maDanhMuc) throws SQLException {
+        String sql = "DELETE FROM danhmuc WHERE MaDanhMuc = ?";
+        try (Connection connection = DatabaseConfig.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, maDanhMuc);
+            return statement.executeUpdate() > 0;
+        }
+    }
+
+    public int countProducts(String maDanhMuc) throws SQLException {
+        String sql = "SELECT COUNT(*) FROM sanpham WHERE MaDanhMuc = ?";
+        try (Connection connection = DatabaseConfig.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, maDanhMuc);
+            try (ResultSet rs = statement.executeQuery()) {
+                rs.next();
+                return rs.getInt(1);
+            }
+        }
+    }
+
+    /** Trùng tên (không phân biệt hoa thường), bỏ qua danh mục đang sửa. */
+    public boolean existsByName(String tenDanhMuc, String excludeMaDanhMuc) throws SQLException {
+        String sql = "SELECT 1 FROM danhmuc WHERE LOWER(TenDanhMuc) = LOWER(?) AND MaDanhMuc <> ? LIMIT 1";
+        try (Connection connection = DatabaseConfig.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, tenDanhMuc);
+            statement.setString(2, excludeMaDanhMuc == null ? "" : excludeMaDanhMuc);
+            try (ResultSet rs = statement.executeQuery()) {
+                return rs.next();
+            }
         }
     }
 

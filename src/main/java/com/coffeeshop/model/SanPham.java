@@ -1,6 +1,7 @@
 package com.coffeeshop.model;
 
 import java.math.BigDecimal;
+import java.util.Objects;
 
 public class SanPham {
     private int maSanPham;
@@ -88,5 +89,15 @@ public class SanPham {
     @Override
     public String toString() {
         return tenSanPham + " - " + donGia + " đ";
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        return o instanceof SanPham other && maSanPham == other.maSanPham;
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(maSanPham);
     }
 }
