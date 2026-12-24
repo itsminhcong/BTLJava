@@ -82,7 +82,7 @@ public class TaiKhoan {
         return trangThai == TRANG_THAI_HOAT_DONG;
     }
 
-    /** Không để lộ hash qua log. */
+    /** Không để lộ mật khẩu qua log. */
     @Override
     public String toString() {
         return "TaiKhoan{" + maTaiKhoan + ", " + tenTaiKhoan + ", " + maVaiTro + "}";

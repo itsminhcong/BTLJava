@@ -2,7 +2,7 @@ package com.coffeeshop.security;
 
 import java.io.Serializable;
 
-/** Thông tin người dùng lưu trong session sau khi đăng nhập. Không chứa mật khẩu/hash. */
+/** Thông tin người dùng lưu trong session sau khi đăng nhập. Không chứa mật khẩu. */
 public record SessionUser(String maTaiKhoan, String tenTaiKhoan, String maVaiTro,
                           String tenVaiTro, String hoTen) implements Serializable {
 

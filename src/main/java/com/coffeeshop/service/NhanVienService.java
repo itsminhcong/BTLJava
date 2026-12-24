@@ -6,9 +6,7 @@ import com.coffeeshop.dao.VaiTroDAO;
 import com.coffeeshop.model.NhanVien;
 import com.coffeeshop.model.TaiKhoan;
 import com.coffeeshop.model.VaiTro;
-import com.coffeeshop.utils.PasswordUtil;
 
-import java.security.GeneralSecurityException;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.List;
@@ -39,7 +37,7 @@ public class NhanVienService {
                                String tenTaiKhoan,
                                String matKhau,
                                String maVaiTro)
-            throws SQLException, GeneralSecurityException {
+            throws SQLException {
         validateEmployeeData(nhanVien, true);
 
         if (nhanVienDAO.existsById(nhanVien.getMaNhanVien())) {
@@ -66,7 +64,7 @@ public class NhanVienService {
     }
 
     public void assignAccount(NhanVien nhanVien, String tenTaiKhoan, String matKhau, String maVaiTro)
-            throws SQLException, GeneralSecurityException {
+            throws SQLException {
         if (nhanVien == null || nhanVien.getMaNhanVien() == null || nhanVien.getMaNhanVien().isBlank()) {
             throw new IllegalArgumentException("Nhân viên không hợp lệ.");
         }
@@ -96,7 +94,7 @@ public class NhanVienService {
                                            String matKhau,
                                            String maVaiTro,
                                            String trangThaiNhanVien)
-            throws SQLException, GeneralSecurityException {
+            throws SQLException {
         String cleanUsername = tenTaiKhoan == null ? "" : tenTaiKhoan.trim();
         if (cleanUsername.isEmpty()) {
             throw new IllegalArgumentException("Vui lòng nhập tên tài khoản.");
@@ -117,7 +115,7 @@ public class NhanVienService {
         TaiKhoan taiKhoan = new TaiKhoan();
         taiKhoan.setMaVaiTro(maVaiTro);
         taiKhoan.setTenTaiKhoan(cleanUsername);
-        taiKhoan.setMatKhau(PasswordUtil.hash(matKhau));
+        taiKhoan.setMatKhau(matKhau);
         taiKhoan.setTrangThai("Đang làm".equals(trangThaiNhanVien) ? 1 : 0);
         return taiKhoan;
     }

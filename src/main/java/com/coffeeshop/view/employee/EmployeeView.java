@@ -30,7 +30,6 @@ import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 
-import java.security.GeneralSecurityException;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -406,7 +405,7 @@ public class EmployeeView extends VerticalLayout {
 
         PasswordField passwordField = new PasswordField("Mật khẩu");
         passwordField.setRequiredIndicatorVisible(true);
-        passwordField.setHelperText("Tối thiểu 6 ký tự (được mã hóa PBKDF2)");
+        passwordField.setHelperText("Tối thiểu 6 ký tự");
 
         ComboBox<VaiTro> roleCombo = new ComboBox<>("Vai trò");
         roleCombo.setItems(allRoles);
@@ -455,7 +454,7 @@ public class EmployeeView extends VerticalLayout {
                 dialog.close();
                 loadData();
                 showSuccess("Thêm nhân viên thành công.");
-            } catch (IllegalArgumentException | SQLException | GeneralSecurityException ex) {
+            } catch (IllegalArgumentException | SQLException ex) {
                 showError(ex.getMessage());
             }
         });
@@ -617,7 +616,7 @@ public class EmployeeView extends VerticalLayout {
         PasswordField passwordField = new PasswordField("Mật khẩu");
         passwordField.setWidthFull();
         passwordField.setRequiredIndicatorVisible(true);
-        passwordField.setHelperText("Tối thiểu 6 ký tự (được mã hóa PBKDF2)");
+        passwordField.setHelperText("Tối thiểu 6 ký tự");
 
         ComboBox<VaiTro> roleCombo = new ComboBox<>("Vai trò");
         roleCombo.setWidthFull();
@@ -639,7 +638,7 @@ public class EmployeeView extends VerticalLayout {
                 dialog.close();
                 loadData();
                 showSuccess("Đã cấp tài khoản thành công.");
-            } catch (IllegalArgumentException | SQLException | GeneralSecurityException ex) {
+            } catch (IllegalArgumentException | SQLException ex) {
                 showError(ex.getMessage());
             }
         });
@@ -674,8 +673,8 @@ public class EmployeeView extends VerticalLayout {
             try {
                 taiKhoanService.resetPassword(nv.getMaTaiKhoan(), newPassword.getValue());
                 dialog.close();
-                showSuccess("Đã cập nhật mật khẩu (mã hóa PBKDF2).");
-            } catch (IllegalArgumentException | SQLException | GeneralSecurityException ex) {
+                showSuccess("Đã cập nhật mật khẩu.");
+            } catch (IllegalArgumentException | SQLException ex) {
                 showError(ex.getMessage());
             }
         });

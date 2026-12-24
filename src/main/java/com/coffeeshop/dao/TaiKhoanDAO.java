@@ -145,15 +145,15 @@ public class TaiKhoanDAO {
         }
     }
 
-    public void updatePassword(String maTaiKhoan, String hashedPassword) throws SQLException {
-        updateMatKhau(maTaiKhoan, hashedPassword);
+    public void updatePassword(String maTaiKhoan, String matKhau) throws SQLException {
+        updateMatKhau(maTaiKhoan, matKhau);
     }
 
-    public boolean updateMatKhau(String maTaiKhoan, String matKhauDaBam) throws SQLException {
+    public boolean updateMatKhau(String maTaiKhoan, String matKhau) throws SQLException {
         String sql = "UPDATE taikhoan SET MatKhau = ? WHERE MaTaiKhoan = ?";
         try (Connection connection = DatabaseConfig.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setString(1, matKhauDaBam);
+            statement.setString(1, matKhau);
             statement.setString(2, maTaiKhoan);
             return statement.executeUpdate() == 1;
         }
