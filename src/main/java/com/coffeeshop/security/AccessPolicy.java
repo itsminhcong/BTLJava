@@ -8,7 +8,8 @@ import java.util.Set;
  */
 public final class AccessPolicy {
     /** Các route (đoạn đầu của URL) chỉ dành cho Quản lý. */
-    private static final Set<String> MANAGER_ONLY_ROUTES = Set.of("employees", "thong-ke");
+    private static final Set<String> MANAGER_ONLY_ROUTES =
+            Set.of("employees", "ingredients", "thong-ke");
 
     private AccessPolicy() {
     }

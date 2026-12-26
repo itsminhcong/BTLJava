@@ -5,7 +5,9 @@ import com.coffeeshop.model.TaiKhoan;
 import com.coffeeshop.security.AuthResult;
 import com.coffeeshop.security.LoginAttemptTracker;
 import com.coffeeshop.security.SessionUser;
+import com.coffeeshop.utils.PasswordUtil;
 
+import java.security.GeneralSecurityException;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.Locale;
@@ -78,20 +80,21 @@ public class TaiKhoanService {
             return AuthResult.success(new SessionUser(
                     taiKhoan.getMaTaiKhoan(), taiKhoan.getTenTaiKhoan(), taiKhoan.getMaVaiTro(),
                     taiKhoan.getTenVaiTro(), taiKhoan.getHoTen()));
-        } catch (SQLException exception) {
+        } catch (SQLException | GeneralSecurityException exception) {
             LOGGER.log(System.Logger.Level.ERROR, "Đăng nhập lỗi hệ thống", exception);
             return AuthResult.of(AuthResult.Status.SYSTEM_ERROR);
         }
     }
 
-    public void resetPassword(String maTaiKhoan, String newPassword) throws SQLException {
+    public void resetPassword(String maTaiKhoan, String newPassword)
+            throws SQLException, GeneralSecurityException {
         if (maTaiKhoan == null || maTaiKhoan.isBlank()) {
             throw new IllegalArgumentException("Không tìm thấy mã tài khoản.");
         }
         if (newPassword == null || newPassword.length() < 6) {
             throw new IllegalArgumentException("Mật khẩu mới phải có ít nhất 6 ký tự.");
         }
-        taiKhoanDAO.updatePassword(maTaiKhoan, newPassword);
+        taiKhoanDAO.updatePassword(maTaiKhoan, PasswordUtil.hash(newPassword));
     }
 
     public void updateStatus(String maTaiKhoan, int trangThai) throws SQLException {
@@ -101,7 +104,23 @@ public class TaiKhoanService {
         taiKhoanDAO.updateStatus(maTaiKhoan, trangThai == 1 ? 1 : 0);
     }
 
-    private boolean verify(String matKhau, TaiKhoan taiKhoan) {
-        return taiKhoan != null && matKhau.equals(taiKhoan.getMatKhau());
+    private boolean verify(String matKhau, TaiKhoan taiKhoan)
+            throws SQLException, GeneralSecurityException {
+        if (taiKhoan == null) {
+            return false;
+        }
+
+        String storedPassword = taiKhoan.getMatKhau();
+        if (PasswordUtil.isHashed(storedPassword)) {
+            return PasswordUtil.verify(matKhau, storedPassword);
+        }
+        if (!PasswordUtil.matchesLegacyPlaintext(matKhau, storedPassword)) {
+            return false;
+        }
+
+        // Upgrade existing plaintext credentials after a successful login.
+        taiKhoanDAO.updatePassword(
+                taiKhoan.getMaTaiKhoan(), PasswordUtil.hash(matKhau));
+        return true;
     }
 }

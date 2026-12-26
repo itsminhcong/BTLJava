@@ -30,6 +30,7 @@ import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 
+import java.security.GeneralSecurityException;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -454,7 +455,7 @@ public class EmployeeView extends VerticalLayout {
                 dialog.close();
                 loadData();
                 showSuccess("Thêm nhân viên thành công.");
-            } catch (IllegalArgumentException | SQLException ex) {
+            } catch (IllegalArgumentException | SQLException | GeneralSecurityException ex) {
                 showError(ex.getMessage());
             }
         });
@@ -638,7 +639,7 @@ public class EmployeeView extends VerticalLayout {
                 dialog.close();
                 loadData();
                 showSuccess("Đã cấp tài khoản thành công.");
-            } catch (IllegalArgumentException | SQLException ex) {
+            } catch (IllegalArgumentException | SQLException | GeneralSecurityException ex) {
                 showError(ex.getMessage());
             }
         });
@@ -674,7 +675,7 @@ public class EmployeeView extends VerticalLayout {
                 taiKhoanService.resetPassword(nv.getMaTaiKhoan(), newPassword.getValue());
                 dialog.close();
                 showSuccess("Đã cập nhật mật khẩu.");
-            } catch (IllegalArgumentException | SQLException ex) {
+            } catch (IllegalArgumentException | SQLException | GeneralSecurityException ex) {
                 showError(ex.getMessage());
             }
         });
